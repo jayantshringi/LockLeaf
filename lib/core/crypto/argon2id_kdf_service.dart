@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -49,21 +50,44 @@ class Argon2idKdfService {
     }
 
     final inputBuffer = Uint8List.fromList(secretBytes);
-    final inputKey = SecretKeyData(inputBuffer, overwriteWhenDestroyed: true);
+    final saltCopy = Uint8List.fromList(salt);
 
     try {
-      final algorithm = Argon2id(
-        parallelism: params.parallelism,
-        memory: params.memoryKiB,
-        iterations: params.iterations,
-        hashLength: params.hashLength,
-      );
+      final derivedBytes = await Isolate.run(() async {
+        final isolateInput = Uint8List.fromList(inputBuffer);
+        final inputKey = SecretKeyData(
+          isolateInput,
+          overwriteWhenDestroyed: true,
+        );
+        try {
+          final algorithm = Argon2id(
+            parallelism: params.parallelism,
+            memory: params.memoryKiB,
+            iterations: params.iterations,
+            hashLength: params.hashLength,
+          );
+          final derivedKey = await algorithm.deriveKey(
+            secretKey: inputKey,
+            nonce: saltCopy,
+          );
+          try {
+            return Uint8List.fromList(await derivedKey.extractBytes());
+          } finally {
+            if (derivedKey is SecretKeyData) {
+              derivedKey.destroy();
+            }
+          }
+        } finally {
+          SecureMemory.wipeBytes(isolateInput);
+          inputKey.destroy();
+        }
+      });
 
-      final derivedKey = await algorithm.deriveKey(
-        secretKey: inputKey,
-        nonce: salt,
-      );
-      return await _wrapAndWipeDerivedKey(derivedKey);
+      try {
+        return ManagedSecretKey.fromBytes(derivedBytes);
+      } finally {
+        SecureMemory.wipeBytes(derivedBytes);
+      }
     } on CryptoException {
       rethrow;
     } catch (error) {
@@ -73,7 +97,6 @@ class Argon2idKdfService {
       );
     } finally {
       SecureMemory.wipeBytes(inputBuffer);
-      inputKey.destroy();
     }
   }
 
