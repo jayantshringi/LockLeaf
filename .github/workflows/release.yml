@@ -41,9 +41,10 @@ jobs:
         uses: subosito/flutter-action@f2c4f6686ca8e8d6e6d0f28410eeef506ed66aff # v2.18.0
         with:
           channel: 'stable'
+          flutter-version: '3.50.1'
           cache: true
 
-      - name: Resolve Release Tag
+      - name: Resolve Release Tag & Verify Pubspec Version
         env:
           INPUT_TAG: ${{ github.event.inputs.tag_name }}
         run: |
@@ -53,7 +54,15 @@ jobs:
             TAG="${GITHUB_REF#refs/tags/}"
           fi
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
-          if [[ "$TAG" == *"-"* ]]; then
+
+          PUBSPEC_VERSION=$(grep -E '^version:' pubspec.yaml | head -n 1 | awk '{print $2}' | cut -d'+' -f1 | tr -d '"\r')
+          TAG_VERSION="${TAG#v}"
+          if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+            echo "::error::Release tag '$TAG' (version '$TAG_VERSION') does not match pubspec.yaml version '$PUBSPEC_VERSION'."
+            exit 1
+          fi
+
+          if [[ "$TAG" == *"-beta"* || "$TAG" == *"-rc"* || "$TAG" == *"-"* ]]; then
             echo "IS_PRERELEASE=true" >> "$GITHUB_ENV"
           else
             echo "IS_PRERELEASE=false" >> "$GITHUB_ENV"
@@ -61,16 +70,16 @@ jobs:
 
       - name: Configure Android Signing Credentials
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: |
           MISSING=""
-          [ -z "$KEYSTORE_BASE64" ] && MISSING="$MISSING ANDROID_KEYSTORE_BASE64"
-          [ -z "$KEYSTORE_PASSWORD" ] && MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"
-          [ -z "$KEY_ALIAS" ] && MISSING="$MISSING ANDROID_KEY_ALIAS"
-          [ -z "$KEY_PASSWORD" ] && MISSING="$MISSING ANDROID_KEY_PASSWORD"
+          [ -z "$KEYSTORE_BASE64" ] && MISSING="$MISSING KEYSTORE_BASE64"
+          [ -z "$KEYSTORE_PASSWORD" ] && MISSING="$MISSING KEYSTORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && MISSING="$MISSING KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && MISSING="$MISSING KEY_PASSWORD"
 
           if [ -n "$MISSING" ]; then
             echo "::error::Missing required signing secrets:$MISSING. Releases must be signed with a production keystore."
@@ -89,6 +98,9 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze --fatal-warnings
 
       - name: Run test suite
         run: flutter test

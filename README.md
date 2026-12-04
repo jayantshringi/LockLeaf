@@ -14,7 +14,9 @@ Your vault is encrypted on your device. Your master password never leaves it.
 
 </div>
 
-<!-- Add 3–4 screenshots here (unlock, vault list, entry, generator) -->
+## Screenshots
+
+> *Screenshots coming soon (Unlock, Vault List, Entry Detail, Password Generator).*
 
 ## Features
 
@@ -23,7 +25,7 @@ Your vault is encrypted on your device. Your master password never leaves it.
 - 🕒 **Built-in authenticator:** TOTP codes (SHA-1/256/512) with `otpauth://` import.
 - 🎲 **Generators and audit:** random passwords, offline Diceware passphrases, and a local weak/reused-password check. Nothing is sent anywhere.
 - 💾 **Encrypted backups:** portable `.llbak` files, plus an offline recovery key.
-- 🔄 **Optional sync:** ciphertext-only, over HTTPS, with your own compatible server.
+- 🔄 **Cloud sync (experimental / not available in UI):** the app has no network access in this release (`INTERNET` permission is removed). Client-side sync code exists, but no hosted backend is available and sync is hidden.
 - 🛡️ **Privacy protections:** auto-lock, clipboard auto-clear after 30 s, screenshot and task-switcher blocking, and login lockout after repeated failures.
 
 ## Download & Install
@@ -52,7 +54,11 @@ sha256sum -c SHA256SUMS.txt
 apksigner verify --print-certs LockLeaf-<tag>-arm64-v8a.apk
 ```
 
-The certificate SHA-256 printed in step 2 must match the fingerprint in the release notes.
+The certificate SHA-256 printed in step 2 must match the fingerprint below (and in the release notes):
+
+```text
+<PASTE FINGERPRINT AFTER FIRST RELEASE>
+```
 
 To get update notifications, you can track this repository with [Obtainium](https://github.com/ImranR98/Obtainium).
 
@@ -62,8 +68,8 @@ To get update notifications, you can track this repository with [Obtainium](http
 
 - **Key derivation:** Argon2id (64 MiB memory, 3 iterations, 4 lanes) turns your master password into the vault key on your device.
 - **Encryption:** authenticated encryption with **XChaCha20-Poly1305** (default) or **AES-256-GCM**, with a fresh random nonce for every item.
-- **Key storage:** biometric unlock uses a key held in the Android Keystore.
-- **Zero-knowledge sync:** a sync server only ever receives encrypted records.
+- **Key storage:** biometric unlock is a UI gate over a key held in `flutter_secure_storage` (`EncryptedSharedPreferences`). See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for details and rooted-device implications.
+- **Cloud sync (experimental / not available):** client-side sync engine only; hidden in UI for this release.
 - **No custom crypto:** all primitives come from the [`cryptography`](https://pub.dev/packages/cryptography) package.
 
 <details>
@@ -84,9 +90,21 @@ Sync (optional): encrypted records only ─► your server
 
 - **Not independently audited.** LockLeaf uses well-established algorithms through vetted libraries, but no third-party firm has reviewed the code. Please review it yourself before trusting it with critical accounts.
 - **A compromised phone is not protected.** Malware, root access or a keylogger can capture your master password or decrypted data. Memory clearing is best-effort and cannot be guaranteed in Dart.
-- **No recovery without your credentials.** If you lose both your master password and your recovery key, your data cannot be recovered. This is by design.
+- **No password reset / no recovery without your credentials.** There is no password reset in a zero-knowledge design. If you lose both your master password and your recovery key, your vault data is permanently unrecoverable.
 
-Found a vulnerability? Please report it privately. See [SECURITY.md](SECURITY.md).
+See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for the full threat model and security assumptions. Found a vulnerability? Please report it privately. See [SECURITY.md](SECURITY.md).
+
+## Roadmap
+
+- [x] Core cryptography (Argon2id KDF in background isolate, HKDF-SHA256, XChaCha20-Poly1305 AEAD, memory wiping)
+- [x] Encrypted SQLite vault storage (`PRAGMA secure_delete = ON`, v1 → v2 migration)
+- [x] Master password setup, strength meter, unlock, and recovery key reset
+- [x] Device security (biometric gate, auto-lock, 30s clipboard clear, `FLAG_SECURE`, rate limiting)
+- [x] Security tools (password generator, Diceware passphrase generator, password health check, TOTP 2FA)
+- [x] Encrypted `.llbak` backup export and restore
+- [ ] Cloud sync (experimental / not available in UI — no hosted backend)
+- [ ] Android Autofill Framework service (post-1.0)
+- [ ] iOS release (on hold)
 
 ## Contributing
 

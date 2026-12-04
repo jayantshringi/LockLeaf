@@ -36,10 +36,10 @@ The release workflow (`.github/workflows/release.yml`) strictly requires 4 repos
 
 | Secret Name | Value Description |
 | ----------- | ----------------- |
-| `ANDROID_KEYSTORE_BASE64` | Base64-encoded string of `lockleaf-release-keystore.jks` (`base64 -w 0 lockleaf-release-keystore.jks` or `[Convert]::ToBase64String([IO.File]::ReadAllBytes('lockleaf-release-keystore.jks'))`) |
-| `ANDROID_KEYSTORE_PASSWORD` | Password protecting the keystore file |
-| `ANDROID_KEY_ALIAS` | Key alias name (e.g., `lockleaf`) |
-| `ANDROID_KEY_PASSWORD` | Password protecting the key alias |
+| `KEYSTORE_BASE64` | Base64-encoded string of `lockleaf-release-keystore.jks` (`base64 -w 0 lockleaf-release-keystore.jks` or `[Convert]::ToBase64String([IO.File]::ReadAllBytes('lockleaf-release-keystore.jks'))`) |
+| `KEYSTORE_PASSWORD` | Password protecting the keystore file |
+| `KEY_ALIAS` | Key alias name (e.g., `lockleaf`) |
+| `KEY_PASSWORD` | Password protecting the key alias |
 
 ---
 
