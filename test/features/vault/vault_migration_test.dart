@@ -171,6 +171,7 @@ CREATE TABLE ${VaultDatabaseSchema.metadataTable} (
         final storage = SqliteVaultStorage(
           opener: VaultDatabaseOpener(databasePath: dbPath),
         );
+        addTearDown(storage.close);
         final vaultService = VaultService(
           storage: storage,
           randomService: random,
