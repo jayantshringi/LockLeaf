@@ -37,10 +37,15 @@ class Argon2idKdfService {
   }
 
   /// Derives a [ManagedSecretKey] from raw [secretBytes] and [salt].
+  ///
+  /// Production-strength parameters (`memoryKiB >= 1024`) execute in a
+  /// background [Isolate.run] to keep the UI responsive. Lightweight test-fast
+  /// parameters run inline so `FakeAsync` widget tests do not deadlock.
   Future<ManagedSecretKey> deriveKeyFromBytes({
     required List<int> secretBytes,
     required List<int> salt,
     KdfParams params = const KdfParams.standard(),
+    bool? useIsolate,
   }) async {
     if (secretBytes.isEmpty) {
       throw const CryptoException('Input secret bytes cannot be empty.');
@@ -51,37 +56,22 @@ class Argon2idKdfService {
 
     final inputBuffer = Uint8List.fromList(secretBytes);
     final saltCopy = Uint8List.fromList(salt);
+    final runInIsolate = useIsolate ?? params.memoryKiB >= 1024;
 
     try {
-      final derivedBytes = await Isolate.run(() async {
-        final isolateInput = Uint8List.fromList(inputBuffer);
-        final inputKey = SecretKeyData(
-          isolateInput,
-          overwriteWhenDestroyed: true,
-        );
-        try {
-          final algorithm = Argon2id(
-            parallelism: params.parallelism,
-            memory: params.memoryKiB,
-            iterations: params.iterations,
-            hashLength: params.hashLength,
-          );
-          final derivedKey = await algorithm.deriveKey(
-            secretKey: inputKey,
-            nonce: saltCopy,
-          );
-          try {
-            return Uint8List.fromList(await derivedKey.extractBytes());
-          } finally {
-            if (derivedKey is SecretKeyData) {
-              derivedKey.destroy();
-            }
-          }
-        } finally {
-          SecureMemory.wipeBytes(isolateInput);
-          inputKey.destroy();
-        }
-      });
+      final derivedBytes = runInIsolate
+          ? await Isolate.run(
+              () => _deriveRawArgon2idBytes(
+                secretBytes: inputBuffer,
+                salt: saltCopy,
+                params: params,
+              ),
+            )
+          : await _deriveRawArgon2idBytes(
+              secretBytes: inputBuffer,
+              salt: saltCopy,
+              params: params,
+            );
 
       try {
         return ManagedSecretKey.fromBytes(derivedBytes);
@@ -97,6 +87,40 @@ class Argon2idKdfService {
       );
     } finally {
       SecureMemory.wipeBytes(inputBuffer);
+    }
+  }
+
+  static Future<Uint8List> _deriveRawArgon2idBytes({
+    required Uint8List secretBytes,
+    required Uint8List salt,
+    required KdfParams params,
+  }) async {
+    final isolateInput = Uint8List.fromList(secretBytes);
+    final inputKey = SecretKeyData(
+      isolateInput,
+      overwriteWhenDestroyed: true,
+    );
+    try {
+      final algorithm = Argon2id(
+        parallelism: params.parallelism,
+        memory: params.memoryKiB,
+        iterations: params.iterations,
+        hashLength: params.hashLength,
+      );
+      final derivedKey = await algorithm.deriveKey(
+        secretKey: inputKey,
+        nonce: salt,
+      );
+      try {
+        return Uint8List.fromList(await derivedKey.extractBytes());
+      } finally {
+        if (derivedKey is SecretKeyData) {
+          derivedKey.destroy();
+        }
+      }
+    } finally {
+      SecureMemory.wipeBytes(isolateInput);
+      inputKey.destroy();
     }
   }
 

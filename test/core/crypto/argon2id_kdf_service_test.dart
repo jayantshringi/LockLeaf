@@ -185,5 +185,34 @@ void main() {
         throwsA(isA<CryptoException>()),
       );
     });
+
+    test('derives identical key in background Isolate.run', () async {
+      final salt = randomService.generateSalt();
+      final secret = <int>[1, 2, 3, 4, 5, 6, 7, 8];
+
+      final inlineKey = await kdfService.deriveKeyFromBytes(
+        secretBytes: secret,
+        salt: salt,
+        params: fastTestParams,
+        useIsolate: false,
+      );
+      final isolateKey = await kdfService.deriveKeyFromBytes(
+        secretBytes: secret,
+        salt: salt,
+        params: fastTestParams,
+        useIsolate: true,
+      );
+
+      final inlineBytes = inlineKey.copyBytes();
+      final isolateBytes = isolateKey.copyBytes();
+      try {
+        expect(isolateBytes, equals(inlineBytes));
+      } finally {
+        SecureMemory.wipeBytes(inlineBytes);
+        SecureMemory.wipeBytes(isolateBytes);
+        inlineKey.destroy();
+        isolateKey.destroy();
+      }
+    });
   });
 }
