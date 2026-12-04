@@ -16,7 +16,18 @@ Your vault is encrypted on your device. Your master password never leaves it.
 
 ## Screenshots
 
-> *Screenshots coming soon (Unlock, Vault List, Entry Detail, Password Generator).*
+<p align="center">
+  <img src="docs/screenshots/unlock-dark.jpg" alt="Unlock screen (Dark)" width="22%">
+  <img src="docs/screenshots/vault-list-dark.jpg" alt="Vault list (Dark)" width="22%">
+  <img src="docs/screenshots/entry-detail-totp.jpg" alt="Entry detail with live TOTP" width="22%">
+  <img src="docs/screenshots/edit-entry.jpg" alt="Edit entry with strength meter" width="22%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/security-tools-dark.jpg" alt="Security tools" width="22%">
+  <img src="docs/screenshots/device-security-dark.jpg" alt="Device security settings" width="22%">
+  <img src="docs/screenshots/unlock-light.jpg" alt="Unlock screen (Light)" width="22%">
+  <img src="docs/screenshots/vault-list-light.jpg" alt="Vault list (Light)" width="22%">
+</p>
 
 ## Features
 
