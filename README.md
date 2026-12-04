@@ -57,7 +57,7 @@ apksigner verify --print-certs LockLeaf-<tag>-arm64-v8a.apk
 The certificate SHA-256 printed in step 2 must match the fingerprint below (and in the release notes):
 
 ```text
-<PASTE FINGERPRINT AFTER FIRST RELEASE>
+6F:A6:4A:90:75:E7:27:2E:3C:48:ED:1F:ED:E1:8D:D0:C8:44:C4:4A:79:AE:DD:00:82:67:E8:E1:79:EA:BA:0A
 ```
 
 To get update notifications, you can track this repository with [Obtainium](https://github.com/ImranR98/Obtainium).
