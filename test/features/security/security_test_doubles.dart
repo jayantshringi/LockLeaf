@@ -3,7 +3,7 @@ import 'package:lockleaf/features/security/data/screenshot_protection_service.da
 import 'package:lockleaf/features/security/data/secure_key_storage.dart';
 import 'package:lockleaf/features/security/domain/secure_clipboard_service.dart';
 
-/// In-memory [SecureKeyStorage] test double simulating Keystore / Keychain.
+/// In-memory [SecureKeyStorage] test double simulating `flutter_secure_storage`.
 class InMemorySecureKeyStorage implements SecureKeyStorage {
   final Map<String, String> _values = <String, String>{};
 

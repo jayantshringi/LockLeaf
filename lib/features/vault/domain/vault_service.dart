@@ -417,6 +417,7 @@ class VaultService {
   ///
   /// Throws [VaultLockedException] if the vault is currently locked.
   Future<VaultEntry> createEntry({
+    String? id,
     required String title,
     required String username,
     required String password,
@@ -425,11 +426,14 @@ class VaultService {
     String? totpSecret,
     VaultEntryCategory category = VaultEntryCategory.login,
     bool isFavorite = false,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    int schemaVersion = 1,
   }) async {
     final session = _requireSession();
     final now = DateTime.now().toUtc();
     final entry = VaultEntry(
-      id: _uuid.v4(),
+      id: (id != null && id.trim().isNotEmpty) ? id.trim() : _uuid.v4(),
       title: title,
       username: username,
       password: password,
@@ -438,8 +442,9 @@ class VaultService {
       totpSecret: totpSecret,
       category: category,
       isFavorite: isFavorite,
-      createdAt: now,
-      updatedAt: now,
+      createdAt: createdAt ?? now,
+      updatedAt: updatedAt ?? now,
+      schemaVersion: schemaVersion,
     );
 
     final record = await _encryptEntry(session, entry);

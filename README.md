@@ -29,6 +29,8 @@ Your vault is encrypted on your device. Your master password never leaves it.
   <img src="docs/screenshots/vault-list-light.jpg" alt="Vault list (Light)" width="22%">
 </p>
 
+> *Note: Screenshots above use synthetic demo data and were captured from a local debug build with screenshot blocking disabled.*
+
 ## Features
 
 - 🔐 **Encrypted vault:** logins, cards, secure notes and identities, encrypted on-device.
@@ -75,6 +77,28 @@ To get update notifications, you can track this repository with [Obtainium](http
 
 </details>
 
+## Updating
+
+> **Before updating:** Export an encrypted `.llbak` backup (**Tools → Export Encrypted Backup**) and keep your master password and recovery key safe.
+
+1. Download the newer APK for your device (`arm64-v8a` for most modern phones) and `SHA256SUMS.txt` from [**Releases**](https://github.com/jayantshringi/LockLeaf/releases).
+2. Verify the download checksum and signing certificate (see **Advanced: verify your download** above — every official release is signed with the same certificate).
+3. Tap the new APK and choose **Update** to install it **over** the existing app. **Do not uninstall LockLeaf first**, or Android will erase your local encrypted vault.
+4. **Automatic update tracking (Obtainium):** Add `https://github.com/jayantshringi/LockLeaf` in [Obtainium](https://github.com/ImranR98/Obtainium) (enable pre-releases while testing `0.1.0-beta.*` builds).
+
+## Feedback & Beta Testing
+
+LockLeaf is currently in **public beta**. If you are testing on a real device, please check:
+
+- [ ] Install the signed APK and verify it opens cleanly
+- [ ] Create a vault and record your emergency recovery key
+- [ ] Add, view, edit, and search entries (including a 2FA TOTP entry)
+- [ ] Lock and unlock using both your master password and biometrics
+- [ ] Export an encrypted `.llbak` backup and test restoring it
+- [ ] Update over an older beta APK without uninstalling and confirm your vault survives
+
+Found a bug or UX snag? Open a [Bug Report](https://github.com/jayantshringi/LockLeaf/issues/new?template=bug_report.yml), request a feature via [Feature Request](https://github.com/jayantshringi/LockLeaf/issues/new?template=feature_request.yml), or share device/unlock-speed feedback in Discussions.
+
 ## Security
 
 - **Key derivation:** Argon2id (64 MiB memory, 3 iterations, 4 lanes) turns your master password into the vault key on your device.
@@ -90,9 +114,9 @@ To get update notifications, you can track this repository with [Obtainium](http
 Master password
    └─ Argon2id (salt) ─► Master key
                            ├─ HKDF ─► vault & sync subkeys ─► AEAD encryption ─► encrypted SQLite
-                           └─ AES-256 key wrap ─► Android Keystore (biometric unlock)
+                           └─ Wrapping key ─► flutter_secure_storage (biometric prompt gate)
 
-Sync (optional): encrypted records only ─► your server
+Sync (experimental / hidden in UI): encrypted records only
 ```
 
 </details>
@@ -105,17 +129,20 @@ Sync (optional): encrypted records only ─► your server
 
 See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for the full threat model and security assumptions. Found a vulnerability? Please report it privately. See [SECURITY.md](SECURITY.md).
 
-## Roadmap
+## Known Limitations & Roadmap
 
 - [x] Core cryptography (Argon2id KDF in background isolate, HKDF-SHA256, XChaCha20-Poly1305 AEAD, memory wiping)
-- [x] Encrypted SQLite vault storage (`PRAGMA secure_delete = ON`, v1 → v2 migration)
-- [x] Master password setup, strength meter, unlock, and recovery key reset
-- [x] Device security (biometric gate, auto-lock, 30s clipboard clear, `FLAG_SECURE`, rate limiting)
+- [x] Encrypted SQLite vault storage (`PRAGMA secure_delete = ON`, `v1 → v2` migration, `beta.1` compatibility tests)
+- [x] Master password setup, strength meter, unlock, re-key, and recovery key reset
+- [x] Device security (biometric prompt gate, auto-lock, 30s clipboard clear, `FLAG_SECURE`, rate limiting)
 - [x] Security tools (password generator, Diceware passphrase generator, password health check, TOTP 2FA)
 - [x] Encrypted `.llbak` backup export and restore
-- [ ] Cloud sync (experimental / not available in UI — no hosted backend)
-- [ ] Android Autofill Framework service (post-1.0)
-- [ ] iOS release (on hold)
+- [ ] CSV import from other password managers *(planned)*
+- [ ] Android Autofill Framework service *(planned)*
+- [ ] Persisted "allow screenshots" preference across restarts *(planned; currently resets to blocked on launch)*
+- [ ] Hardware-bound Android Keystore biometric key (`setUserAuthenticationRequired`; see [design note](docs/design/biometric-hardware-binding.md)) *(planned)*
+- [ ] Optional encrypted cloud sync *(experimental client code only; no hosted backend, hidden in UI)*
+- [ ] iOS release *(on hold)*
 
 ## Contributing
 

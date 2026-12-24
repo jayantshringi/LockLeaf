@@ -29,7 +29,7 @@ class AuthenticationException extends AppException {
   const AuthenticationException(super.message, [super.technicalDetails]);
 }
 
-/// Thrown on SQLite storage or hardware keystore access errors.
+/// Thrown on SQLite storage or encrypted key-value storage access errors.
 class StorageException extends AppException {
   const StorageException(super.message, [super.technicalDetails]);
 }

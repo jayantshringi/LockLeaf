@@ -2,9 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:lockleaf/core/errors/app_exception.dart';
 
-/// Abstraction over hardware-backed key storage (Android Keystore / iOS Keychain).
+/// Abstraction over encrypted key-value storage (`flutter_secure_storage`).
 abstract class SecureKeyStorage {
-  /// Writes a [value] under [key] in hardware-backed secure storage.
+  /// Writes a [value] under [key] in encrypted key-value storage.
   Future<void> write({required String key, required String value});
 
   /// Reads the value associated with [key], or null if missing.
@@ -42,7 +42,7 @@ class FlutterKeychainStorage implements SecureKeyStorage {
       return await action();
     } on PlatformException catch (error) {
       throw StorageException(
-        'Secure hardware storage operation failed.',
+        'Secure storage operation failed.',
         error.code,
       );
     }

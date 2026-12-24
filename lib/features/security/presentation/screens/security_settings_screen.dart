@@ -7,7 +7,7 @@ import 'package:lockleaf/features/security/presentation/security_controller.dart
 
 /// Device security preferences screen (biometrics, auto-lock, screen shield).
 class SecuritySettingsScreen extends StatelessWidget {
-  /// Controller managing hardware security policies.
+  /// Controller managing device security policies.
   final SecurityController securityController;
 
   /// Creates a [SecuritySettingsScreen].
@@ -69,7 +69,9 @@ class SecuritySettingsScreen extends StatelessWidget {
                         title: const Text('Biometric Unlock'),
                         subtitle: Text(
                           supported
-                              ? 'Seals vault key in Keystore / Keychain without storing master password'
+                              ? 'Biometric prompt gate over a wrapping key '
+                                  'stored via flutter_secure_storage '
+                                  '(master password never stored)'
                               : 'Biometric hardware or enrollment unavailable',
                         ),
                         value: securityController.biometricEnabled,

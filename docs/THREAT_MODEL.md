@@ -33,6 +33,7 @@ This document describes the security boundaries, assumptions, protections, and e
 1. **Biometric Unlock Architecture & Rooted-Device Implication:**
    - **Important:** LockLeaf's biometric quick-unlock is a **UI gate** (`local_auth`) over a 256-bit Key Encryption Key (KEK) stored in `flutter_secure_storage` (`encryptedSharedPreferences: true`), **not** a hardware-bound Android Keystore key gated by per-use biometric `CryptoObject` user authentication (`setUserAuthenticationRequired`).
    - **Rooted-device implication:** On a rooted Android device (or a device with unlocked bootloader / ADB root), an attacker with root privileges can inspect app-private `EncryptedSharedPreferences`, hook `local_auth` via Frida/Xposed, or dump live memory while the vault is unlocked. Do **not** use LockLeaf on a rooted or compromised device.
+   - See [docs/design/biometric-hardware-binding.md](design/biometric-hardware-binding.md) for the planned migration design to hardware-bound Keystore keys.
 
 2. **Compromised Host OS / Malware:**
    - If the device has malicious accessibility services, keyboard loggers, or OS-level malware, LockLeaf cannot prevent keystroke capture or screen/memory inspection while the vault is unlocked.
@@ -49,16 +50,4 @@ This document describes the security boundaries, assumptions, protections, and e
 6. **Offline-Only / No Network Access in This Release:**
    - The app has **no network access in this release** (`INTERNET` and `ACCESS_NETWORK_STATE` permissions are removed from `AndroidManifest.xml`). Cloud sync is experimental and hidden in the UI.
 
----
-
-## 3. Benchmarking Argon2id Unlock Time
-
-Argon2id runs in a background Dart `Isolate.run()` using pure-Dart `package:cryptography` with default parameters (`64 MiB` memory, `3` iterations, `4` lanes). Unlock latency varies significantly by CPU speed:
-
-1. Connect a target physical Android device (especially a low-end/mid-range test device) via USB debugging.
-2. Run a profile build (never benchmark KDF in debug mode, as JIT overhead skews results by 5–10x):
-   ```bash
-   flutter run --profile
-   ```
-3. Time the `unlockVault()` call on the device (typically 0.5s–2.5s on modern ARM64 phones, longer on older `armeabi-v7a` devices).
-4. Stored `KdfParams` in `vault_metadata` remain backward compatible across versions.
+See [docs/BENCHMARKING.md](BENCHMARKING.md) for instructions on measuring Argon2id unlock latency on physical devices.

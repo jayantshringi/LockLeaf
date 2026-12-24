@@ -83,7 +83,12 @@ class _AddEditEntryScreenState extends State<AddEditEntryScreen> {
     String? cleanTotpSecret;
     if (totpInput.isNotEmpty) {
       try {
-        cleanTotpSecret = OtpauthUriParser.parse(totpInput).secret;
+        final parsed = OtpauthUriParser.parse(totpInput);
+        // Preserve full otpauth:// URIs so non-default algorithm, digits, and
+        // period parameters are retained; normalize bare Base32 secrets.
+        cleanTotpSecret = totpInput.toLowerCase().startsWith('otpauth://')
+            ? totpInput
+            : parsed.secret;
       } catch (_) {
         cleanTotpSecret = totpInput;
       }

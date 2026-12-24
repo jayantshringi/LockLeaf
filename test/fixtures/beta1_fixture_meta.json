@@ -1,0 +1,51 @@
+{
+  "sourceTag": "v0.1.0-beta.1",
+  "vaultId": "51382a04-dfea-4795-b827-199a79862061",
+  "masterPassword": "Beta1-Fixture-Pass!2026",
+  "backupPassword": "Beta1-Backup-Pass!2026",
+  "recoveryKey": "LL-DVHM-1MVM-51C8-C1H4-PBH3-5Y62-TR83-88WY",
+  "entries": [
+    {
+      "id": "e12b26d6-91b0-4d4c-8b22-7f0c75e55398",
+      "title": "Beta1 Example Bank",
+      "username": "fixture@example.com",
+      "password": "FakeBankPass!2026#1",
+      "url": "https://bank.example.com",
+      "notes": "Seeded by v0.1.0-beta.1",
+      "totpSecret": "JBSWY3DPEHPK3PXP",
+      "category": "login",
+      "isFavorite": true,
+      "createdAt": 1798094789016,
+      "updatedAt": 1798094789016,
+      "schemaVersion": 1
+    },
+    {
+      "id": "036bc959-b4ad-48e8-b121-ceb7b1227482",
+      "title": "Beta1 Demo Card",
+      "username": "4111 1111 1111 1111",
+      "password": "PIN 4829",
+      "url": null,
+      "notes": "Fake card fixture",
+      "totpSecret": null,
+      "category": "card",
+      "isFavorite": false,
+      "createdAt": 1798094789028,
+      "updatedAt": 1798094789028,
+      "schemaVersion": 1
+    },
+    {
+      "id": "998f9e36-cb01-4524-80ec-a9fa2fbd536c",
+      "title": "Beta1 Secure Note",
+      "username": "admin",
+      "password": "FakeNoteSecret!99",
+      "url": null,
+      "notes": "Wi-Fi SSID: FixtureNet",
+      "totpSecret": null,
+      "category": "secure_note",
+      "isFavorite": false,
+      "createdAt": 1798094789037,
+      "updatedAt": 1798094789037,
+      "schemaVersion": 1
+    }
+  ]
+}

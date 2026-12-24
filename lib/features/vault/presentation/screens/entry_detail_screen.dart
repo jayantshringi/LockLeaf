@@ -30,6 +30,30 @@ class EntryDetailScreen extends StatefulWidget {
     this.securityController,
   });
 
+  static const List<String> _monthNames = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// Formats [timestamp] in the device's local timezone as `MMM D, YYYY, HH:mm`.
+  static String formatLocalTimestamp(DateTime timestamp) {
+    final local = timestamp.toLocal();
+    final month = _monthNames[local.month - 1];
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$month ${local.day}, ${local.year}, $hour:$minute';
+  }
+
   @override
   State<EntryDetailScreen> createState() => _EntryDetailScreenState();
 }
@@ -42,6 +66,14 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
   void initState() {
     super.initState();
     _entry = widget.entry;
+  }
+
+  @override
+  void didUpdateWidget(covariant EntryDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.entry != widget.entry) {
+      _entry = widget.entry;
+    }
   }
 
   Future<void> _copyToClipboard(
@@ -247,7 +279,8 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
             ],
             const SizedBox(height: 20),
             Text(
-              'Updated: ${_entry.updatedAt.toIso8601String()}',
+              'Updated: ${EntryDetailScreen.formatLocalTimestamp(_entry.updatedAt)}',
+              key: const Key('detail_updated_timestamp'),
               style: Theme.of(context)
                   .textTheme
                   .bodySmall
@@ -332,8 +365,8 @@ class _TotpDetailCardState extends State<_TotpDetailCard> {
   String _code = '------';
   int _remainingSeconds = SecurityConstants.totpDefaultPeriodSeconds;
   double _fraction = 1.0;
-  late final TotpConfig _config;
-  bool _validConfig = false;
+  TotpConfig? _config;
+  int _refreshToken = 0;
 
   @override
   void initState() {
@@ -342,17 +375,35 @@ class _TotpDetailCardState extends State<_TotpDetailCard> {
   }
 
   void _initTotp() {
+    _timer?.cancel();
+    _timer = null;
+    _refreshToken++;
+
+    // Reset before parsing so an invalid/empty update never keeps stale state.
+    _config = null;
+    _code = '------';
+    _remainingSeconds = SecurityConstants.totpDefaultPeriodSeconds;
+    _fraction = 1.0;
+
+    final trimmed = widget.totpSecret.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+
+    final TotpConfig parsed;
     try {
-      _config = OtpauthUriParser.parse(widget.totpSecret);
-      _validConfig = true;
+      parsed = OtpauthUriParser.parse(trimmed);
     } catch (_) {
-      _validConfig = false;
+      return;
     }
-    if (_validConfig) {
-      _refresh();
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
-    }
+
+    _config = parsed;
+    _code = List<String>.filled(parsed.digits, '-').join();
+    _remainingSeconds = TotpGenerator.remainingSeconds(period: parsed.period);
+    _fraction = TotpGenerator.progressFraction(period: parsed.period);
+
+    _refresh();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
   }
 
   @override
@@ -366,29 +417,33 @@ class _TotpDetailCardState extends State<_TotpDetailCard> {
   @override
   void dispose() {
     _timer?.cancel();
+    _timer = null;
+    _refreshToken++;
     super.dispose();
   }
 
   void _refresh() {
-    if (!mounted || !_validConfig) {
+    final config = _config;
+    if (!mounted || config == null) {
       return;
     }
-    TotpGenerator.generate(_config).then((code) {
-      if (!mounted) {
+    final token = _refreshToken;
+    TotpGenerator.generate(config).then((code) {
+      if (!mounted || token != _refreshToken || _config != config) {
         return;
       }
       setState(() {
         _code = code;
         _remainingSeconds =
-            TotpGenerator.remainingSeconds(period: _config.period);
-        _fraction = TotpGenerator.progressFraction(period: _config.period);
+            TotpGenerator.remainingSeconds(period: config.period);
+        _fraction = TotpGenerator.progressFraction(period: config.period);
       });
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_validConfig) {
+    if (_config == null) {
       return const SizedBox.shrink();
     }
 

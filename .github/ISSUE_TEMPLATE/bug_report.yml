@@ -6,11 +6,28 @@ body:
     attributes:
       value: |
         Thank you for reporting a bug. If you are reporting a security vulnerability or potential data leak, please use [Private Vulnerability Reporting](https://github.com/jayantshringi/LockLeaf/security/advisories/new) instead.
-  - type: textarea
-    id: description
+  - type: input
+    id: device_model
     attributes:
-      label: Bug Description
-      description: A clear and concise description of what the bug is.
+      label: Device Model
+      description: Phone or tablet manufacturer and model.
+      placeholder: e.g., Google Pixel 7, Samsung Galaxy A54
+    validations:
+      required: true
+  - type: input
+    id: android_version
+    attributes:
+      label: Android Version
+      description: Android OS version and ROM if applicable.
+      placeholder: e.g., Android 14 (GrapheneOS / Stock)
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: LockLeaf Version & ABI
+      description: Installed app version and APK ABI.
+      placeholder: e.g., v0.1.0-beta.2 (arm64-v8a)
     validations:
       required: true
   - type: textarea
@@ -25,17 +42,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: expected
+    id: expected_vs_actual
     attributes:
-      label: Expected Behavior
-      description: What did you expect to happen?
-    validations:
-      required: true
-  - type: input
-    id: environment
-    attributes:
-      label: Device & Environment
-      description: Android version, device model, LockLeaf version, and APK architecture (e.g., Pixel 7, Android 14, LockLeaf v1.0.0 arm64-v8a).
+      label: Expected vs. Actual Behavior
+      description: Describe what you expected to happen and what actually happened.
     validations:
       required: true
   - type: textarea

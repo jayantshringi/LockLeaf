@@ -214,5 +214,51 @@ void main() {
         isolateKey.destroy();
       }
     });
+
+    test('logs non-secret KDF timing in non-release mode only', () async {
+      final salt = randomService.generateSalt();
+      const testSecret = 'UniqueTestSecretNotLogged!42';
+      final debugLogs = <String>[];
+      final releaseLogs = <String>[];
+
+      final debugKdf = Argon2idKdfService(
+        perfLogger: debugLogs.add,
+        isReleaseMode: false,
+      );
+      final releaseKdf = Argon2idKdfService(
+        perfLogger: releaseLogs.add,
+        isReleaseMode: true,
+      );
+
+      final k1 = await debugKdf.deriveMasterKey(
+        masterPassword: testSecret,
+        salt: salt,
+        params: fastTestParams,
+      );
+      final k2 = await releaseKdf.deriveMasterKey(
+        masterPassword: testSecret,
+        salt: salt,
+        params: fastTestParams,
+      );
+      k1.destroy();
+      k2.destroy();
+
+      expect(debugLogs, hasLength(1));
+      expect(debugLogs.single, contains('[LockLeaf][Perf] Argon2id KDF:'));
+      expect(
+        debugLogs.single,
+        contains('memoryKiB=${fastTestParams.memoryKiB}'),
+      );
+      expect(
+        debugLogs.single,
+        contains('iterations=${fastTestParams.iterations}'),
+      );
+      expect(
+        debugLogs.single,
+        contains('parallelism=${fastTestParams.parallelism}'),
+      );
+      expect(debugLogs.single, isNot(contains(testSecret)));
+      expect(releaseLogs, isEmpty);
+    });
   });
 }

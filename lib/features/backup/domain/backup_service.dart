@@ -130,16 +130,8 @@ class BackupService {
         await vaultService.deleteEntry(e.id);
       }
       for (final entry in bundle.entries) {
-        await vaultService.createEntry(
-          title: entry.title,
-          username: entry.username,
-          password: entry.password,
-          url: entry.url,
-          notes: entry.notes,
-          category: entry.category,
-          isFavorite: entry.isFavorite,
-        );
-        restored.add(entry);
+        final created = await _restoreNewEntry(vaultService, entry);
+        restored.add(created);
       }
     } else {
       final existingEntries = await vaultService.getAllEntries();
@@ -153,20 +145,12 @@ class BackupService {
             (e) => e.title == entry.title && e.username == entry.username,
           );
           if (!duplicate) {
-            await vaultService.createEntry(
-              title: entry.title,
-              username: entry.username,
-              password: entry.password,
-              url: entry.url,
-              notes: entry.notes,
-              category: entry.category,
-              isFavorite: entry.isFavorite,
-            );
-            restored.add(entry);
+            final created = await _restoreNewEntry(vaultService, entry);
+            restored.add(created);
           }
         } else if (entry.updatedAt.isAfter(current.updatedAt)) {
-          await vaultService.updateEntry(entry);
-          restored.add(entry);
+          final updated = await vaultService.updateEntry(entry);
+          restored.add(updated);
         }
       }
     }
@@ -199,19 +183,31 @@ class BackupService {
 
     final restored = <VaultEntry>[];
     for (final entry in bundle.entries) {
-      await vaultService.createEntry(
-        title: entry.title,
-        username: entry.username,
-        password: entry.password,
-        url: entry.url,
-        notes: entry.notes,
-        category: entry.category,
-        isFavorite: entry.isFavorite,
-      );
-      restored.add(entry);
+      final created = await _restoreNewEntry(vaultService, entry);
+      restored.add(created);
     }
 
     return restored;
+  }
+
+  Future<VaultEntry> _restoreNewEntry(
+    VaultService vaultService,
+    VaultEntry entry,
+  ) {
+    return vaultService.createEntry(
+      id: entry.id,
+      title: entry.title,
+      username: entry.username,
+      password: entry.password,
+      url: entry.url,
+      notes: entry.notes,
+      totpSecret: entry.totpSecret,
+      category: entry.category,
+      isFavorite: entry.isFavorite,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+      schemaVersion: entry.schemaVersion,
+    );
   }
 
   Future<BackupBundle> _decryptBackupBundle({
