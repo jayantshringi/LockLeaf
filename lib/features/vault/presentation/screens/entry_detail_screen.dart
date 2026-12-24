@@ -30,6 +30,30 @@ class EntryDetailScreen extends StatefulWidget {
     this.securityController,
   });
 
+  static const List<String> _monthNames = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// Formats [timestamp] in the device's local timezone as `MMM D, YYYY, HH:mm`.
+  static String formatLocalTimestamp(DateTime timestamp) {
+    final local = timestamp.toLocal();
+    final month = _monthNames[local.month - 1];
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$month ${local.day}, ${local.year}, $hour:$minute';
+  }
+
   @override
   State<EntryDetailScreen> createState() => _EntryDetailScreenState();
 }
@@ -247,7 +271,8 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
             ],
             const SizedBox(height: 20),
             Text(
-              'Updated: ${_entry.updatedAt.toIso8601String()}',
+              'Updated: ${EntryDetailScreen.formatLocalTimestamp(_entry.updatedAt)}',
+              key: const Key('detail_updated_timestamp'),
               style: Theme.of(context)
                   .textTheme
                   .bodySmall
