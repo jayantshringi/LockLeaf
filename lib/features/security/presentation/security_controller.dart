@@ -9,7 +9,7 @@ import 'package:lockleaf/features/security/domain/auto_lock_service.dart';
 import 'package:lockleaf/features/security/domain/biometric_vault_manager.dart';
 import 'package:lockleaf/features/security/domain/secure_clipboard_service.dart';
 
-/// Coordinates device-level security policies: biometrics, Keystore/Keychain,
+/// Coordinates device-level security policies: biometric prompt gate,
 /// auto-lock timer, 30s clipboard clearing, and screenshot blocking.
 class SecurityController extends ChangeNotifier {
   final VaultController _vaultController;
@@ -82,7 +82,7 @@ class SecurityController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Enables or disables biometric quick unlock using Keystore/Keychain wrapping.
+  /// Enables or disables biometric quick unlock via `flutter_secure_storage`.
   Future<bool> toggleBiometricUnlock(bool enable) async {
     _securityError = null;
     _isBiometricPromptActive = true;

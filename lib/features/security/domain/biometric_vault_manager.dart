@@ -13,10 +13,12 @@ import 'package:lockleaf/features/security/data/biometric_auth_service.dart';
 import 'package:lockleaf/features/security/data/secure_key_storage.dart';
 import 'package:lockleaf/features/vault/domain/vault_service.dart';
 
-/// Manages hardware-backed biometric unlock without ever storing the master password.
+/// Manages biometric quick-unlock without ever storing the master password.
 ///
-/// Enrolling biometrics seals the vault DEK under a fresh 256-bit wrapping key
-/// stored in Android Keystore / iOS Keychain.
+/// Enrolling biometrics wraps the vault DEK under a fresh 256-bit key stored
+/// via `flutter_secure_storage` (`EncryptedSharedPreferences` on Android) and
+/// gates decryption behind a `local_auth` biometric prompt. It is a UI gate,
+/// not a hardware-bound Keystore key requiring per-use authentication.
 class BiometricVaultManager {
   static const String _kekStorageKey = 'lockleaf_bio_kek_v1';
   static const String _wrappedDekStorageKey = 'lockleaf_bio_wrapped_dek_v1';
@@ -62,7 +64,7 @@ class BiometricVaultManager {
         storedWrappedDek != null;
   }
 
-  /// Prompts biometrics and seals the active vault DEK in secure hardware storage.
+  /// Prompts biometrics and stores the wrapped vault DEK via `flutter_secure_storage`.
   Future<void> enableBiometricUnlock() async {
     final verified = await _biometricAuth.authenticate(
       reason: 'Confirm biometrics to enable quick LockLeaf unlock',
@@ -107,7 +109,7 @@ class BiometricVaultManager {
     });
   }
 
-  /// Removes all biometric-wrapped key material from Keystore / Keychain.
+  /// Removes all biometric-wrapped key material from `flutter_secure_storage`.
   Future<void> disableBiometricUnlock() async {
     await _secureStorage.delete(_kekStorageKey);
     await _secureStorage.delete(_wrappedDekStorageKey);

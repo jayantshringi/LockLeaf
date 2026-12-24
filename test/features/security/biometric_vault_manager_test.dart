@@ -70,7 +70,7 @@ void main() {
       await biometricManager.enableBiometricUnlock();
       expect(await biometricManager.isBiometricUnlockEnabled(), isTrue);
 
-      // Verify master password and entry secret never touch Keystore/Keychain.
+      // Verify master password and entry secret never touch secure storage.
       final storedDump = jsonEncode(keyStorage.entries);
       expect(storedDump, isNot(contains(masterPass)));
       expect(storedDump, isNot(contains(entrySecret)));
@@ -118,7 +118,7 @@ void main() {
     });
 
     test(
-      'disabling biometrics clears Keystore entries and blocks unlock',
+      'disabling biometrics clears stored key entries and blocks unlock',
       () async {
         await vaultService.createVault(
           masterPassword: randomToken(),

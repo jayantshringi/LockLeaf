@@ -9,7 +9,7 @@ Thank you for your interest in contributing to LockLeaf! As a zero-knowledge pas
 When contributing code to LockLeaf, the following rules must be strictly adhered to without exception:
 
 1. **No Custom Cryptography:**
-   Never implement proprietary or unvetted cryptographic algorithms. All cryptographic primitives must originate from vetted, reviewed libraries (specifically `package:cryptography` and platform-backed keystores).
+   Never implement proprietary or unvetted cryptographic algorithms. All cryptographic primitives must originate from vetted, reviewed libraries (specifically `package:cryptography`).
 2. **Strict Nonce Uniqueness:**
    Never reuse a cryptographic nonce or IV. Every AEAD encryption operation must generate a fresh, cryptographically secure random nonce via `SecureRandomService` (24 bytes for XChaCha20-Poly1305, 12 bytes for AES-256-GCM).
 3. **Zero Secret Logging or Retention:**
