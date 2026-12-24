@@ -42,8 +42,9 @@ Run this checklist on a **physical Android device** using the real signed releas
 4. **Security Protections:**
    - Confirm screenshots are blocked (`Can't take screenshot due to security policy`) and recents-switcher preview is blank/obscured.
    - Copy a password, wait 35 seconds, and confirm clipboard is cleared.
-5. **Backup & Restore Verification:**
-   - Restore the `beta.1` `.llbak` backup (or export a new `beta.2` backup and test restoring on a secondary test/clear-data pass after finishing).
+5. **Backup & Restore Verification (Including TOTP 2FA Recovery):**
+   - Restore your `beta.1` `.llbak` backup containing a TOTP 2FA entry (or test on a secondary/cleared vault after verifying the in-place upgrade) and confirm the entry's 2FA secret is preserved and generates the exact same 6-digit TOTP code.
+   - Verify all your 2FA entries after restoring (especially if you ever restored a backup earlier on `beta.1`).
 
 ---
 

@@ -5,6 +5,7 @@
 This second public beta focuses on compatibility verification, UX polish, unlock-latency observability, and accurate security documentation ahead of `v1.0.0`.
 
 ## What's New in `v0.1.0-beta.2`
+- **Backup Restore TOTP Fix:** `v0.1.0-beta.1` backup restores (`restoreBackup` and `restoreToNewVault`) previously dropped `totpSecret` (2FA keys) and regenerated entry IDs/timestamps when recreating entries. This is now fixed — all `VaultEntry` fields (including `totpSecret`, `id`, timestamps, category, and favorite status) are preserved. Existing `.llbak` files exported from `beta.1` already contain `totpSecret`, so restoring them in `beta.2` recovers 2FA codes cleanly. *If you previously restored a backup on `beta.1`, please verify your 2FA entries (or re-restore your `.llbak` file in `beta.2`).*
 - **Readable Timestamps:** Entry Detail now displays `Updated` timestamps in your local date/time (e.g., `Dec 4, 2026, 21:48`) instead of raw UTC ISO-8601 strings.
 - **Accurate Biometric Disclosure:** Updated Device Security copy and docs to clearly explain that biometric unlock is a prompt gate over a wrapping key stored via `flutter_secure_storage` (`EncryptedSharedPreferences`), with a hardware-binding design note added in `docs/design/biometric-hardware-binding.md`.
 - **Unlock Benchmarking (Debug / Profile Builds Only):** Non-release builds log Argon2id derivation time (ms and non-secret parameters) to help measure latency on low-end devices; release builds emit no performance logs.
