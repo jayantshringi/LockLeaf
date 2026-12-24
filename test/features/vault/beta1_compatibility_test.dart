@@ -6,6 +6,7 @@ import 'package:lockleaf/core/errors/app_exception.dart';
 import 'package:lockleaf/features/backup/domain/backup_service.dart';
 import 'package:lockleaf/features/backup/domain/encrypted_backup_payload.dart';
 import 'package:lockleaf/features/backup/domain/recovery_key.dart';
+import 'package:lockleaf/features/tools/domain/totp_generator.dart';
 import 'package:lockleaf/features/vault/data/sqlite_vault_storage.dart';
 import 'package:lockleaf/features/vault/data/vault_database_opener.dart';
 import 'package:lockleaf/features/vault/domain/vault_entry.dart';
@@ -158,15 +159,31 @@ void main() {
         expect(restoredEntries, hasLength(expectedEntries.length));
         for (final expected in expectedEntries) {
           final match = restoredEntries.firstWhere(
-            (e) => e.title == expected.title,
+            (e) => e.id == expected.id,
           );
-          expect(match.username, equals(expected.username));
-          expect(match.password, equals(expected.password));
-          expect(match.url, equals(expected.url));
-          expect(match.notes, equals(expected.notes));
-          expect(match.category, equals(expected.category));
-          expect(match.isFavorite, equals(expected.isFavorite));
+          expect(match, equals(expected));
+          expect(match.totpSecret, equals(expected.totpSecret));
         }
+
+        // Verify the TOTP entry recovered from the real beta.1 .llbak
+        // generates the exact same rolling 6-digit code.
+        final totpExpected = expectedEntries.firstWhere((e) => e.hasTotp);
+        final totpRestored = restoredEntries.firstWhere(
+          (e) => e.id == totpExpected.id,
+        );
+        const sampleEpoch = 1700000010;
+        expect(
+          await TotpGenerator.generateCode(
+            secret: totpRestored.totpSecret!,
+            timestampSeconds: sampleEpoch,
+          ),
+          equals(
+            await TotpGenerator.generateCode(
+              secret: totpExpected.totpSecret!,
+              timestampSeconds: sampleEpoch,
+            ),
+          ),
+        );
       },
     );
   });

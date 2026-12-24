@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lockleaf/core/crypto/kdf_params.dart';
 import 'package:lockleaf/core/errors/app_exception.dart';
 import 'package:lockleaf/features/backup/domain/backup_service.dart';
+import 'package:lockleaf/features/tools/domain/totp_generator.dart';
 import 'package:lockleaf/features/vault/domain/vault_entry_category.dart';
 import 'package:lockleaf/features/vault/domain/vault_service.dart';
 
@@ -177,5 +178,83 @@ void main() {
       expect(remaining, hasLength(1));
       expect(remaining.first.title, equals('Untouched Entry'));
     });
+
+    test(
+      'preserves totpSecret, category, favorite, timestamps, and TOTP code '
+      'in restoreBackup and restoreToNewVault',
+      () async {
+        const totpSecret = 'JBSWY3DPEHPK3PXP';
+        const fixedEpoch = 1700000010;
+        final created = await vaultService.createEntry(
+          title: '2FA Bank',
+          username: 'alice@example.com',
+          password: 'BankPassword!99',
+          url: 'https://bank.example.com',
+          notes: 'Primary 2FA entry',
+          totpSecret: totpSecret,
+          category: VaultEntryCategory.card,
+          isFavorite: true,
+        );
+        final expectedCode = await TotpGenerator.generateCode(
+          secret: totpSecret,
+          timestampSeconds: fixedEpoch,
+        );
+
+        final backupJson = await backupService.exportEncryptedBackup(
+          vaultService: vaultService,
+          backupPassword: testBackupPassword,
+          kdfParams: fastParams,
+        );
+
+        // 1. restoreBackup with overwriteExisting: true
+        await backupService.restoreBackup(
+          backupJson: backupJson,
+          backupPassword: testBackupPassword,
+          vaultService: vaultService,
+          overwriteExisting: true,
+        );
+        final afterOverwrite = (await vaultService.getAllEntries()).single;
+        expect(afterOverwrite, equals(created));
+        expect(afterOverwrite.totpSecret, equals(totpSecret));
+        expect(
+          await TotpGenerator.generateCode(
+            secret: afterOverwrite.totpSecret!,
+            timestampSeconds: fixedEpoch,
+          ),
+          equals(expectedCode),
+        );
+
+        // 2. restoreBackup merging into empty vault (overwriteExisting: false)
+        await vaultService.deleteEntry(created.id);
+        await backupService.restoreBackup(
+          backupJson: backupJson,
+          backupPassword: testBackupPassword,
+          vaultService: vaultService,
+          overwriteExisting: false,
+        );
+        final afterMerge = (await vaultService.getAllEntries()).single;
+        expect(afterMerge, equals(created));
+        expect(afterMerge.totpSecret, equals(totpSecret));
+
+        // 3. restoreToNewVault on fresh device
+        final freshVaultService = VaultService(storage: InMemoryVaultStorage());
+        await backupService.restoreToNewVault(
+          backupJson: backupJson,
+          backupPassword: testBackupPassword,
+          newMasterPassword: 'BrandNewMasterPassword789!',
+          vaultService: freshVaultService,
+        );
+        final afterNewVault = (await freshVaultService.getAllEntries()).single;
+        expect(afterNewVault, equals(created));
+        expect(afterNewVault.totpSecret, equals(totpSecret));
+        expect(
+          await TotpGenerator.generateCode(
+            secret: afterNewVault.totpSecret!,
+            timestampSeconds: fixedEpoch,
+          ),
+          equals(expectedCode),
+        );
+      },
+    );
   });
 }
