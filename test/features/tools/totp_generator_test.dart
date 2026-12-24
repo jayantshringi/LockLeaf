@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lockleaf/features/tools/domain/base32.dart';
+import 'package:lockleaf/features/tools/domain/otpauth_uri_parser.dart';
 import 'package:lockleaf/features/tools/domain/totp_algorithm.dart';
 import 'package:lockleaf/features/tools/domain/totp_config.dart';
 import 'package:lockleaf/features/tools/domain/totp_generator.dart';
@@ -203,5 +204,30 @@ void main() {
       final code = await TotpGenerator.generate(config, timestampSeconds: 59);
       expect(code, equals('287082'));
     });
+
+    test(
+      'pasted otpauth:// URI with 8 digits, 60s period, and SHA256 matches RFC 6238 vectors',
+      () async {
+        final uri =
+            'otpauth://totp/RFC6238:alice@example.com?secret=$sha256Secret&issuer=RFC6238&algorithm=SHA256&digits=8&period=60';
+        final config = OtpauthUriParser.parse(uri);
+
+        expect(config.algorithm, equals(TotpAlgorithm.sha256));
+        expect(config.digits, equals(8));
+        expect(config.period, equals(60));
+
+        // Counter = 1 (119 ~/ 60 == 1) matches RFC 6238 SHA-256 counter 1 (59 ~/ 30).
+        expect(
+          await TotpGenerator.generate(config, timestampSeconds: 119),
+          equals('46119246'),
+        );
+        // Counter = 37037036 (2222222160 ~/ 60) matches RFC 6238 SHA-256 t=1111111109.
+        expect(
+          await TotpGenerator.generate(config, timestampSeconds: 2222222160),
+          equals('68084774'),
+        );
+        expect(TotpGenerator.formatCode('46119246'), equals('4611 9246'));
+      },
+    );
   });
 }

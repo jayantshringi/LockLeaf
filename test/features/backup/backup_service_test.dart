@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lockleaf/core/crypto/kdf_params.dart';
 import 'package:lockleaf/core/errors/app_exception.dart';
 import 'package:lockleaf/features/backup/domain/backup_service.dart';
+import 'package:lockleaf/features/tools/domain/base32.dart';
+import 'package:lockleaf/features/tools/domain/otpauth_uri_parser.dart';
+import 'package:lockleaf/features/tools/domain/totp_algorithm.dart';
 import 'package:lockleaf/features/tools/domain/totp_generator.dart';
 import 'package:lockleaf/features/vault/domain/vault_entry_category.dart';
 import 'package:lockleaf/features/vault/domain/vault_service.dart';
@@ -253,6 +256,65 @@ void main() {
             timestampSeconds: fixedEpoch,
           ),
           equals(expectedCode),
+        );
+      },
+    );
+
+    test(
+      'preserves full otpauth:// URI parameters (SHA256, 8 digits, 60s) across backup and restore',
+      () async {
+        final sha256Secret =
+            Base32.encode(utf8.encode('12345678901234567890123456789012'));
+        final fullUri =
+            'otpauth://totp/RFC6238:alice@example.com?secret=$sha256Secret&issuer=RFC6238&algorithm=SHA256&digits=8&period=60';
+
+        final created = await vaultService.createEntry(
+          title: 'Full URI 2FA',
+          username: 'alice@example.com',
+          password: 'UriPassword!99',
+          totpSecret: fullUri,
+        );
+
+        final backupJson = await backupService.exportEncryptedBackup(
+          vaultService: vaultService,
+          backupPassword: testBackupPassword,
+          kdfParams: fastParams,
+        );
+
+        await backupService.restoreBackup(
+          backupJson: backupJson,
+          backupPassword: testBackupPassword,
+          vaultService: vaultService,
+          overwriteExisting: true,
+        );
+        final restored = (await vaultService.getAllEntries()).single;
+        expect(restored, equals(created));
+        expect(restored.totpSecret, equals(fullUri));
+
+        final config = OtpauthUriParser.parse(restored.totpSecret!);
+        expect(config.algorithm, equals(TotpAlgorithm.sha256));
+        expect(config.digits, equals(8));
+        expect(config.period, equals(60));
+        expect(
+          await TotpGenerator.generate(config, timestampSeconds: 119),
+          equals('46119246'),
+        );
+
+        final freshVaultService = VaultService(storage: InMemoryVaultStorage());
+        await backupService.restoreToNewVault(
+          backupJson: backupJson,
+          backupPassword: testBackupPassword,
+          newMasterPassword: 'BrandNewMasterPassword789!',
+          vaultService: freshVaultService,
+        );
+        final freshEntry = (await freshVaultService.getAllEntries()).single;
+        expect(freshEntry.totpSecret, equals(fullUri));
+        expect(
+          await TotpGenerator.generate(
+            OtpauthUriParser.parse(freshEntry.totpSecret!),
+            timestampSeconds: 119,
+          ),
+          equals('46119246'),
         );
       },
     );
