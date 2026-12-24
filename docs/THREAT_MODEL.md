@@ -49,16 +49,4 @@ This document describes the security boundaries, assumptions, protections, and e
 6. **Offline-Only / No Network Access in This Release:**
    - The app has **no network access in this release** (`INTERNET` and `ACCESS_NETWORK_STATE` permissions are removed from `AndroidManifest.xml`). Cloud sync is experimental and hidden in the UI.
 
----
-
-## 3. Benchmarking Argon2id Unlock Time
-
-Argon2id runs in a background Dart `Isolate.run()` using pure-Dart `package:cryptography` with default parameters (`64 MiB` memory, `3` iterations, `4` lanes). Unlock latency varies significantly by CPU speed:
-
-1. Connect a target physical Android device (especially a low-end/mid-range test device) via USB debugging.
-2. Run a profile build (never benchmark KDF in debug mode, as JIT overhead skews results by 5–10x):
-   ```bash
-   flutter run --profile
-   ```
-3. Time the `unlockVault()` call on the device (typically 0.5s–2.5s on modern ARM64 phones, longer on older `armeabi-v7a` devices).
-4. Stored `KdfParams` in `vault_metadata` remain backward compatible across versions.
+See [docs/BENCHMARKING.md](BENCHMARKING.md) for instructions on measuring Argon2id unlock latency on physical devices.

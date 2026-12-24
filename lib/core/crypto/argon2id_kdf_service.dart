@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:lockleaf/core/constants/security_constants.dart';
 import 'package:lockleaf/core/crypto/kdf_params.dart';
 import 'package:lockleaf/core/crypto/managed_secret_key.dart';
@@ -12,6 +13,30 @@ import 'package:lockleaf/core/errors/app_exception.dart';
 /// Derives cryptographic master keys and domain-separated subkeys.
 class Argon2idKdfService {
   static const int _minimumSaltBytes = 16;
+
+  final void Function(String message)? _perfLogger;
+  final bool _isReleaseMode;
+
+  /// Creates an [Argon2idKdfService].
+  ///
+  /// In non-release builds (`!kReleaseMode`), logs Argon2id derivation latency
+  /// and non-secret [KdfParams] via [perfLogger] (defaults to `debugPrint`).
+  Argon2idKdfService({
+    void Function(String message)? perfLogger,
+    bool isReleaseMode = kReleaseMode,
+  })  : _perfLogger = perfLogger,
+        _isReleaseMode = isReleaseMode;
+
+  /// Formats a non-secret timing log line for debug/profile benchmarking.
+  static String formatTimingLog({
+    required int elapsedMs,
+    required KdfParams params,
+    required bool usedIsolate,
+  }) {
+    return '[LockLeaf][Perf] Argon2id KDF: ${elapsedMs}ms '
+        '(memoryKiB=${params.memoryKiB}, iterations=${params.iterations}, '
+        'parallelism=${params.parallelism}, isolate=$usedIsolate)';
+  }
 
   /// Derives a [ManagedSecretKey] from a UTF-8 [masterPassword] and [salt].
   ///
@@ -57,6 +82,9 @@ class Argon2idKdfService {
     final inputBuffer = Uint8List.fromList(secretBytes);
     final saltCopy = Uint8List.fromList(salt);
     final runInIsolate = useIsolate ?? params.memoryKiB >= 1024;
+    final stopwatch = (!kReleaseMode && !_isReleaseMode)
+        ? (Stopwatch()..start())
+        : null;
 
     try {
       final derivedBytes = runInIsolate
@@ -72,6 +100,18 @@ class Argon2idKdfService {
               salt: saltCopy,
               params: params,
             );
+
+      if (!kReleaseMode && !_isReleaseMode && stopwatch != null) {
+        stopwatch.stop();
+        final logger = _perfLogger ?? debugPrint;
+        logger(
+          formatTimingLog(
+            elapsedMs: stopwatch.elapsedMilliseconds,
+            params: params,
+            usedIsolate: runInIsolate,
+          ),
+        );
+      }
 
       try {
         return ManagedSecretKey.fromBytes(derivedBytes);
