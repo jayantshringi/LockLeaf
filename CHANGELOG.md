@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Backup Restore (`BackupService`):** Fixed a bug where `v0.1.0-beta.1` backup restores (`restoreBackup` and `restoreToNewVault`) dropped `totpSecret` (2FA keys) and regenerated entry IDs/timestamps when recreating entries. Exported `.llbak` files from `beta.1` already include `totpSecret` inside the encrypted payload, so restoring an existing `beta.1` `.llbak` backup in `beta.2` recovers 2FA entries intact. Users who restored a backup on `beta.1` should verify their 2FA entries (or re-restore from their `.llbak` file on `beta.2`).
 - **TOTP URI Parameters (`AddEditEntryScreen`):** Saving an `otpauth://` URI now preserves the full URI in `totpSecret` instead of stripping it to the bare Base32 secret, retaining non-default `digits`, `period`, and `algorithm` (`SHA1`/`SHA256`/`SHA512`) parameters while continuing to normalize plain Base32 secrets.
+- **TOTP Detail Updates (`EntryDetailScreen`):** Replaced `late final TotpConfig _config` in `_TotpDetailCardState` with nullable state and stale-async/timer guards so updating, invalidating, or clearing an entry's TOTP secret re-parses cleanly without `LateInitializationError`.
 
 ### Added
 - **Compatibility & Regression Testing:**

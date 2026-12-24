@@ -68,6 +68,14 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
     _entry = widget.entry;
   }
 
+  @override
+  void didUpdateWidget(covariant EntryDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.entry != widget.entry) {
+      _entry = widget.entry;
+    }
+  }
+
   Future<void> _copyToClipboard(
     String label,
     String value, {
@@ -357,8 +365,8 @@ class _TotpDetailCardState extends State<_TotpDetailCard> {
   String _code = '------';
   int _remainingSeconds = SecurityConstants.totpDefaultPeriodSeconds;
   double _fraction = 1.0;
-  late final TotpConfig _config;
-  bool _validConfig = false;
+  TotpConfig? _config;
+  int _refreshToken = 0;
 
   @override
   void initState() {
@@ -367,17 +375,35 @@ class _TotpDetailCardState extends State<_TotpDetailCard> {
   }
 
   void _initTotp() {
+    _timer?.cancel();
+    _timer = null;
+    _refreshToken++;
+
+    // Reset before parsing so an invalid/empty update never keeps stale state.
+    _config = null;
+    _code = '------';
+    _remainingSeconds = SecurityConstants.totpDefaultPeriodSeconds;
+    _fraction = 1.0;
+
+    final trimmed = widget.totpSecret.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+
+    final TotpConfig parsed;
     try {
-      _config = OtpauthUriParser.parse(widget.totpSecret);
-      _validConfig = true;
+      parsed = OtpauthUriParser.parse(trimmed);
     } catch (_) {
-      _validConfig = false;
+      return;
     }
-    if (_validConfig) {
-      _refresh();
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
-    }
+
+    _config = parsed;
+    _code = List<String>.filled(parsed.digits, '-').join();
+    _remainingSeconds = TotpGenerator.remainingSeconds(period: parsed.period);
+    _fraction = TotpGenerator.progressFraction(period: parsed.period);
+
+    _refresh();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
   }
 
   @override
@@ -391,29 +417,33 @@ class _TotpDetailCardState extends State<_TotpDetailCard> {
   @override
   void dispose() {
     _timer?.cancel();
+    _timer = null;
+    _refreshToken++;
     super.dispose();
   }
 
   void _refresh() {
-    if (!mounted || !_validConfig) {
+    final config = _config;
+    if (!mounted || config == null) {
       return;
     }
-    TotpGenerator.generate(_config).then((code) {
-      if (!mounted) {
+    final token = _refreshToken;
+    TotpGenerator.generate(config).then((code) {
+      if (!mounted || token != _refreshToken || _config != config) {
         return;
       }
       setState(() {
         _code = code;
         _remainingSeconds =
-            TotpGenerator.remainingSeconds(period: _config.period);
-        _fraction = TotpGenerator.progressFraction(period: _config.period);
+            TotpGenerator.remainingSeconds(period: config.period);
+        _fraction = TotpGenerator.progressFraction(period: config.period);
       });
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_validConfig) {
+    if (_config == null) {
       return const SizedBox.shrink();
     }
 
