@@ -245,9 +245,18 @@ void main() {
 
       expect(debugLogs, hasLength(1));
       expect(debugLogs.single, contains('[LockLeaf][Perf] Argon2id KDF:'));
-      expect(debugLogs.single, contains('memoryKiB=8'));
-      expect(debugLogs.single, contains('iterations=1'));
-      expect(debugLogs.single, contains('parallelism=1'));
+      expect(
+        debugLogs.single,
+        contains('memoryKiB=${fastTestParams.memoryKiB}'),
+      );
+      expect(
+        debugLogs.single,
+        contains('iterations=${fastTestParams.iterations}'),
+      );
+      expect(
+        debugLogs.single,
+        contains('parallelism=${fastTestParams.parallelism}'),
+      );
       expect(debugLogs.single, isNot(contains(testSecret)));
       expect(releaseLogs, isEmpty);
     });

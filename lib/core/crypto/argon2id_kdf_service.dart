@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
@@ -82,9 +81,8 @@ class Argon2idKdfService {
     final inputBuffer = Uint8List.fromList(secretBytes);
     final saltCopy = Uint8List.fromList(salt);
     final runInIsolate = useIsolate ?? params.memoryKiB >= 1024;
-    final stopwatch = (!kReleaseMode && !_isReleaseMode)
-        ? (Stopwatch()..start())
-        : null;
+    final stopwatch =
+        (!kReleaseMode && !_isReleaseMode) ? (Stopwatch()..start()) : null;
 
     try {
       final derivedBytes = runInIsolate
