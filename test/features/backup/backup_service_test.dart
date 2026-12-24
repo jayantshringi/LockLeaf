@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lockleaf/core/crypto/kdf_params.dart';
 import 'package:lockleaf/core/errors/app_exception.dart';
@@ -141,6 +143,39 @@ void main() {
       final entries = await freshVaultService.getAllEntries();
       expect(entries.length, equals(1));
       expect(entries.first.title, equals('Personal Cloud'));
+    });
+
+    test('rejects tampered .llbak ciphertext before modifying vault', () async {
+      await vaultService.createEntry(
+        title: 'Untouched Entry',
+        username: 'alice',
+        password: 'InitialPassword!1',
+      );
+
+      final backupJson = await backupService.exportEncryptedBackup(
+        vaultService: vaultService,
+        backupPassword: testBackupPassword,
+        kdfParams: fastParams,
+      );
+
+      final decoded = jsonDecode(backupJson) as Map<String, dynamic>;
+      final rawPayload = base64Url.decode(decoded['payload'] as String);
+      rawPayload[rawPayload.length - 1] ^= 0x01;
+      decoded['payload'] = base64Url.encode(rawPayload);
+      final tamperedJson = jsonEncode(decoded);
+
+      await expectLater(
+        backupService.restoreBackup(
+          backupJson: tamperedJson,
+          backupPassword: testBackupPassword,
+          vaultService: vaultService,
+        ),
+        throwsA(isA<AuthenticationException>()),
+      );
+
+      final remaining = await vaultService.getAllEntries();
+      expect(remaining, hasLength(1));
+      expect(remaining.first.title, equals('Untouched Entry'));
     });
   });
 }
