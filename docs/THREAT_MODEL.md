@@ -33,6 +33,7 @@ This document describes the security boundaries, assumptions, protections, and e
 1. **Biometric Unlock Architecture & Rooted-Device Implication:**
    - **Important:** LockLeaf's biometric quick-unlock is a **UI gate** (`local_auth`) over a 256-bit Key Encryption Key (KEK) stored in `flutter_secure_storage` (`encryptedSharedPreferences: true`), **not** a hardware-bound Android Keystore key gated by per-use biometric `CryptoObject` user authentication (`setUserAuthenticationRequired`).
    - **Rooted-device implication:** On a rooted Android device (or a device with unlocked bootloader / ADB root), an attacker with root privileges can inspect app-private `EncryptedSharedPreferences`, hook `local_auth` via Frida/Xposed, or dump live memory while the vault is unlocked. Do **not** use LockLeaf on a rooted or compromised device.
+   - See [docs/design/biometric-hardware-binding.md](design/biometric-hardware-binding.md) for the planned migration design to hardware-bound Keystore keys.
 
 2. **Compromised Host OS / Malware:**
    - If the device has malicious accessibility services, keyboard loggers, or OS-level malware, LockLeaf cannot prevent keystroke capture or screen/memory inspection while the vault is unlocked.
